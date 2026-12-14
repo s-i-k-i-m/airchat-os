@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>AirChatOS • چت محلی وای‌فای</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="backdrop hidden"></div>
+
+    <!-- Sidebar: Rooms, Online Users, Wi-Fi Info -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">📡</div>
+        <div>
+          <div class="brand-title">AirChatOS</div>
+          <div id="wifi-badge" class="brand-sub">Wi-Fi Local Chat</div>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-head">
+          <span data-i18n="rooms">اتاق‌های گفتگو</span>
+          <button id="new-room-btn" class="pill-btn" data-i18n="newRoomBtn">+ اتاق</button>
+        </div>
+        <div id="room-list" class="room-list"></div>
+      </div>
+
+      <div class="sidebar-section users-section">
+        <div class="section-head">
+          <span data-i18n="onlineUsers">افراد آنلاین</span>
+          <span id="online-count" class="badge">0</span>
+        </div>
+        <div id="user-list" class="user-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="qr-btn" class="btn secondary full" data-i18n="shareWifi">📶 QR اشتراک وای‌فای</button>
+        <button id="admin-btn" class="btn ghost full" data-i18n="adminPanel">🛡️ مدیریت میزبان</button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-btn" class="icon-btn mobile-only" aria-label="Menu">☰</button>
+          <div>
+            <div class="room-header">
+              <span id="current-room-name"># عمومی</span>
+              <span id="conn-pill" class="conn-pill connecting">...</span>
+            </div>
+            <div id="current-room-topic" class="room-topic"></div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="call-picker-btn" class="icon-btn" title="Voice / Video Call">📞</button>
+          <button id="nick-chip" class="nick-chip" title="Change name">
+            <span id="nick-dot" class="dot"></span>
+            <span id="nick-label">مهمان</span>
+          </button>
+          <button id="lang-btn" class="icon-btn" title="FA / EN">EN</button>
+          <button id="theme-btn" class="icon-btn" title="Theme">☀️</button>
+        </div>
+      </header>
+
+      <!-- Captive Portal helper banner -->
+      <div id="portal-banner" class="portal-banner hidden">
+        <span data-i18n="portalHint">در حال استفاده از پنجره وای‌فای هستید. آدرس مستقیم در مرورگر:</span>
+        <code id="portal-url-code">http://10.42.0.1</code>
+        <button id="copy-url-btn" class="pill-btn" data-i18n="copyUrl">کپی آدرس</button>
+        <button id="dismiss-portal-btn" class="icon-btn small">✕</button>
+      </div>
+
+      <!-- Messages Feed -->
+      <section id="messages" class="messages"></section>
+
+      <!-- Typing Indicator -->
+      <div id="typing-bar" class="typing-bar hidden"></div>
+
+      <!-- Reply Preview -->
+      <div id="reply-bar" class="reply-bar hidden">
+        <div class="reply-bar-text">
+          <strong id="reply-author"></strong>
+          <span id="reply-snippet"></span>
+        </div>
+        <button id="cancel-reply-btn" class="icon-btn small">✕</button>
+      </div>
+
+      <!-- Composer -->
+      <footer class="composer">
+        <label id="upload-label" class="icon-btn attach-btn" title="Attach image/file">
+          📎
+          <input id="file-input" type="file" hidden>
+        </label>
+        <textarea id="msg-input" rows="1" maxlength="2000" data-i18n-placeholder="msgPlaceholder" placeholder="پیام خود را بنویسید..."></textarea>
+        <button id="send-btn" class="send-btn" data-i18n="sendBtn">ارسال</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Nickname Onboarding Modal -->
+  <div id="nick-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 data-i18n="welcomeTitle">به چت محلی AirChatOS خوش آمدید</h2>
+      <p class="muted" data-i18n="welcomeSub">برای شروع گفتگو یک نام مستعار انتخاب کنید. نیازی به اینترنت یا ثبت‌نام نیست.</p>
+      <form id="nick-form">
+        <input id="nick-input" type="text" maxlength="24" required data-i18n-placeholder="nickPlaceholder" placeholder="مثلاً: علی یا Sara">
+        <div class="modal-actions">
+          <button type="submit" class="btn primary full" data-i18n="enterChat">ورود به چت</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Room Modal -->
+  <div id="room-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 data-i18n="createRoomTitle">ساخت اتاق گفتگوی جدید</h3>
+      <form id="room-form">
+        <input id="room-name-input" type="text" maxlength="32" required data-i18n-placeholder="roomNamePh" placeholder="نام اتاق">
+        <input id="room-topic-input" type="text" maxlength="64" data-i18n-placeholder="roomTopicPh" placeholder="موضوع (اختیاری)">
+        <div class="modal-actions">
+          <button type="button" id="cancel-room-btn" class="btn ghost" data-i18n="cancel">انصراف</button>
+          <button type="submit" class="btn primary" data-i18n="create">ساختن</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Wi-Fi QR Modal -->
+  <div id="qr-modal" class="modal hidden">
+    <div class="modal-card center">
+      <h3 data-i18n="qrTitle">اتصال سریع به وای‌فای</h3>
+      <p id="qr-ssid-info" class="muted"></p>
+      <div id="qr-svg-box" class="qr-box"></div>
+      <p class="muted small" id="qr-url-info"></p>
+      <button id="close-qr-btn" class="btn primary full" data-i18n="close">بستن</button>
+    </div>
+  </div>
+
+  <!-- Lightbox Image Modal -->
+  <div id="img-modal" class="modal hidden">
+    <div class="lightbox-wrap">
+      <button id="close-img-btn" class="icon-btn lightbox-close">✕</button>
+      <img id="lightbox-img" alt="Preview">
+    </div>
+  </div>
+
+  <!-- Host Admin Modal -->
+  <div id="admin-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 data-i18n="adminTitle">پنل مدیریت لپ‌تاپ (Host)</h3>
+        <button id="close-admin-btn" class="icon-btn">✕</button>
+      </div>
+      <div id="admin-auth-box">
+        <p class="muted" data-i18n="pinHint">پین ۶ رقمی نمایش‌داده‌شده روی صفحه لپ‌تاپ را وارد کنید:</p>
+        <form id="admin-login-form" class="inline-form">
+          <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="16" required placeholder="Admin PIN">
+          <button type="submit" class="btn primary" data-i18n="unlock">ورود</button>
+        </form>
+        <div id="admin-auth-err" class="error-text hidden"></div>
+      </div>
+      <div id="admin-body" class="hidden">
+        <div id="admin-sys-stats" class="sys-grid"></div>
+        <h4 data-i18n="wifiSettings">تنظیمات وای‌فای اکسس‌پوینت</h4>
+        <form id="admin-wifi-form" class="wifi-form">
+          <input id="adm-ssid" type="text" maxlength="32" placeholder="SSID">
+          <input id="adm-pass" type="text" maxlength="63" placeholder="Password (خالی = آزاد)">
+          <input id="adm-chan" type="number" min="1" max="13" value="6" placeholder="Channel">
+          <button type="submit" class="btn primary" data-i18n="applyWifi">ذخیره و ریستارت AP</button>
+        </form>
+        <div class="admin-row">
+          <button id="adm-clear-room-btn" class="btn secondary" data-i18n="clearRoom">پاک کردن پیام‌های این اتاق</button>
+          <button id="adm-refresh-btn" class="btn ghost" data-i18n="refresh">بروزرسانی</button>
+        </div>
+        <h4 data-i18n="connectedUsers">کاربران متصل</h4>
+        <div id="admin-users-list" class="admin-table"></div>
+        <h4 data-i18n="dhcpDevices">دستگاه‌های وای‌فای (DHCP)</h4>
+        <div id="admin-leases-list" class="admin-table"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Call Picker Modal -->
+  <div id="call-picker-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="callPickerTitle">تماس صوتی یا تصویری</h3>
+        <button id="close-call-picker-btn" class="icon-btn">✕</button>
+      </div>
+      <p class="muted" data-i18n="callPickerHint">یکی از افراد آنلاین را برای تماس انتخاب کنید:</p>
+      <div id="call-picker-list" class="admin-table"></div>
+    </div>
+  </div>
+
+  <!-- Incoming Call Modal -->
+  <div id="incoming-call-modal" class="modal hidden">
+    <div class="modal-card center">
+      <div class="call-avatar" id="inc-call-avatar">📞</div>
+      <h3 id="inc-call-name">...</h3>
+      <p id="inc-call-type" class="muted"></p>
+      <div class="call-btn-row">
+        <button id="decline-call-btn" class="btn danger" data-i18n="declineCall">رد تماس</button>
+        <button id="accept-call-btn" class="btn ok" data-i18n="answerCall">پاسخ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Voice / Video Call Modal -->
+  <div id="call-modal" class="modal hidden">
+    <div class="modal-card wide center call-card">
+      <div class="call-header">
+        <span id="call-peer-name">...</span>
+        <span id="call-status-text" class="badge">...</span>
+        <span id="call-timer" class="badge">00:00</span>
+      </div>
+      <div id="call-audio-stage" class="call-audio-stage">
+        <div class="call-avatar pulse" id="active-call-avatar">🎙️</div>
+      </div>
+      <div id="call-video-stage" class="call-video-stage hidden">
+        <video id="remote-video" autoplay playsinline></video>
+        <video id="local-video" autoplay playsinline muted></video>
+      </div>
+      <audio id="remote-audio" autoplay playsinline></audio>
+      <div class="call-controls">
+        <button id="call-mute-btn" class="btn secondary">🎙️</button>
+        <button id="call-cam-btn" class="btn secondary">📷</button>
+        <button id="call-hangup-btn" class="btn danger" data-i18n="hangup">قطع تماس</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTTPS Required for Calls Helper Modal -->
+  <div id="https-call-modal" class="modal hidden">
+    <div class="modal-card center">
+      <h3 data-i18n="httpsTitle">نیاز به نسخه امن HTTPS برای تماس</h3>
+      <p class="muted" data-i18n="httpsExplain">مرورگر گوشی‌ها برای اجازه دسترسی به میکروفون و دوربین، فقط روی آدرس امن HTTPS کار می‌کند. دکمه زیر را بزنید و در صفحه اخطار امنیتی گزینه ادامه (Proceed) را انتخاب کنید.</p>
+      <div class="modal-actions" style="flex-direction:column;gap:8px;">
+        <button id="open-https-btn" class="btn primary full" data-i18n="openHttpsBtn">🔒 ورود به نسخه امن HTTPS</button>
+        <a href="/api/ca.crt" class="btn secondary full" data-i18n="downloadCert">دانلود گواهی امنیتی (اختیاری)</a>
+        <button id="close-https-btn" class="btn ghost full" data-i18n="cancel">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>

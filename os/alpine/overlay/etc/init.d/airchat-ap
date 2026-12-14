@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+
+name="airchat-ap"
+description="AirChatOS Wi-Fi Access Point & Captive Portal DNS/DHCP"
+
+depend() {
+    need localmount
+    after modules
+    before airchatd
+}
+
+start() {
+    ebegin "Starting AirChatOS Wi-Fi Access Point"
+    if ! /bin/sh /usr/local/bin/airchat-ap-setup.sh start; then
+        ewarn "Wi-Fi AP did not start automatically (check dashboard on tty1)"
+    fi
+    eend 0
+}
+
+stop() {
+    ebegin "Stopping AirChatOS Wi-Fi Access Point"
+    /bin/sh /usr/local/bin/airchat-ap-setup.sh stop
+    eend $?
+}

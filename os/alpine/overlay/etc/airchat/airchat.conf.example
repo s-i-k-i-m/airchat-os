@@ -1,0 +1,20 @@
+# AirChatOS Configuration
+# Edit this file or place a copy named airchat.conf on a USB labeled AIRCHAT_DATA.
+
+LISTEN_ADDR=":80"
+SSID="AirChat-WiFi"
+# Set WIFI_PASSWORD to 8..63 characters for WPA2. Change the default to something only you know.
+WIFI_PASSWORD="airchat123"
+CHANNEL=6
+COUNTRY_CODE="US"
+INTERFACE="auto"
+GATEWAY_IP="10.42.0.1"
+# Leave ADMIN_PIN empty to auto-generate a 6-digit PIN on boot (shown on laptop screen).
+ADMIN_PIN=""
+DATA_DIR="/var/lib/airchat"
+MAX_MESSAGES_ROOM=400
+MAX_MEDIA_TOTAL_MB=48
+MAX_UPLOAD_MB=8
+ALLOW_FILE_UPLOADS=true
+ALLOW_CUSTOM_ROOMS=true
+DEFAULT_LANG="fa"

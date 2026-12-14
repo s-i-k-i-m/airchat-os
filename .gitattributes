@@ -1,0 +1,22 @@
+# Normalize line endings so the project behaves the same on Windows, macOS and Linux.
+
+# Shell scripts and Alpine OS files must keep LF line endings.
+*.sh            text eol=lf
+os/alpine/**    text eol=lf
+
+# Windows scripts must keep CRLF line endings.
+*.ps1           text eol=crlf
+*.bat           text eol=crlf
+
+# Binary files: never convert or diff them as text.
+*.iso           binary
+*.exe           binary
+*.tar.gz        binary
+*.apkovl.tar.gz binary
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.woff          binary
+*.woff2         binary

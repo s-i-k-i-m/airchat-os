@@ -1,0 +1,11 @@
+alpine-base
+acpid
+blkid
+busybox-openrc
+dnsmasq
+dosfstools
+e2fsprogs
+hostapd
+iptables
+iw
+util-linux-misc

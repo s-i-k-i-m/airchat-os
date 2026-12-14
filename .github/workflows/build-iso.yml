@@ -1,0 +1,58 @@
+name: Build AirChatOS Bootable ISOs
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-binaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Run unit & integration tests
+        run: go test -v -race ./...
+      - name: Cross-compile binaries and apkovl
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/airchatd-linux-amd64 ./cmd/airchatd
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/airchat-tui-linux-amd64 ./cmd/airchat-tui
+          CGO_ENABLED=0 GOOS=linux GOARCH=386 GO386=softfloat go build -trimpath -ldflags="-s -w" -o dist/airchatd-linux-386 ./cmd/airchatd
+          CGO_ENABLED=0 GOOS=linux GOARCH=386 GO386=softfloat go build -trimpath -ldflags="-s -w" -o dist/airchat-tui-linux-386 ./cmd/airchat-tui
+          go run ./cmd/mkapkovl -overlay os/alpine/overlay -airchatd dist/airchatd-linux-amd64 -tui dist/airchat-tui-linux-amd64 -out dist/airchat-x86_64.apkovl.tar.gz
+          go run ./cmd/mkapkovl -overlay os/alpine/overlay -airchatd dist/airchatd-linux-386 -tui dist/airchat-tui-linux-386 -out dist/airchat-x86.apkovl.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airchatos-binaries-and-overlays
+          path: dist/
+          retention-days: 7
+
+  build-iso:
+    needs: test-and-binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        arch: [ x86_64, x86 ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AirChatOS ${{ matrix.arch }} ISO in Alpine container
+        run: |
+          mkdir -p dist
+          docker build -f os/alpine/Dockerfile.builder -t airchat-builder .
+          docker run --rm --privileged \
+            -v "${{ github.workspace }}:/src" \
+            -e DIST_DIR=/src/dist \
+            airchat-builder ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airchatos-iso-${{ matrix.arch }}
+          path: dist/*.iso
+          retention-days: 7

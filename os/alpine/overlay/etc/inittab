@@ -1,0 +1,14 @@
+# /etc/inittab for AirChatOS
+# TTY1 runs the interactive Wi-Fi QR & AP Console Dashboard automatically.
+# TTY2 and TTY3 provide standard login shells (Alt+F2 / Alt+F3).
+
+::sysinit:/sbin/openrc sysinit
+::sysinit:/sbin/openrc boot
+::wait:/sbin/openrc default
+
+tty1::respawn:/usr/local/bin/airchat-tui -config /etc/airchat/airchat.conf -api http://127.0.0.1:80
+tty2::respawn:/sbin/getty 38400 tty2
+tty3::respawn:/sbin/getty 38400 tty3
+
+::ctrlaltdel:/sbin/reboot
+::shutdown:/sbin/openrc shutdown

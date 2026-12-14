@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+
+name="airchatd"
+description="AirChatOS Local Wi-Fi Chat Server"
+command="/usr/local/bin/airchatd"
+command_args="-config /etc/airchat/airchat.conf"
+command_background="yes"
+pidfile="/run/airchatd.pid"
+output_log="/var/log/airchatd.log"
+error_log="/var/log/airchatd.log"
+
+export GOMEMLIMIT="96MiB"
+
+depend() {
+    need localmount
+    after airchat-ap
+}
